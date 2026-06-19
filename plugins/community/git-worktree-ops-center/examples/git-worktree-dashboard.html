@@ -1,0 +1,1644 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Worktree · Git Worktree Operations Center</title>
+  <style>
+    :root {
+      --bg: #0b0c0f;
+      --surface: #13151a;
+      --surface-2: #1a1d24;
+      --surface-3: #22262e;
+      --fg: #f0f1f5;
+      --muted: #8b8f99;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent: #3bb273;
+      --accent-2: #5c8aff;
+      --warn: #e5a443;
+      --danger: #e45765;
+      --info: #59b8ff;
+
+      --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif;
+      --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font: 13px/1.5 var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 56px;
+      padding: 0 20px;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-mark svg { width: 15px; height: 15px; color: var(--accent); }
+
+    .repo-name {
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search {
+      position: relative;
+    }
+
+    .search input {
+      width: 220px;
+      height: 32px;
+      padding: 0 10px 0 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--fg);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .search input::placeholder { color: var(--muted); }
+    .search input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 178, 115, 0.12);
+    }
+
+    .search svg {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.05s, opacity 0.15s, background 0.15s, border-color 0.15s;
+      border: 1px solid transparent;
+      background: transparent;
+      white-space: nowrap;
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #07140e;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: #4cc883; }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--fg);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border-strong); }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: rgba(228, 87, 101, 0.35);
+    }
+
+    .btn-danger:hover:not(:disabled) { background: rgba(228, 87, 101, 0.1); }
+
+    .btn-icon {
+      width: 32px;
+      padding: 0;
+    }
+
+    /* Layout */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 1px;
+      height: calc(100vh - 56px);
+      background: var(--border);
+    }
+
+    .main-panel, .inspector {
+      background: var(--bg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .main-panel { min-width: 0; }
+    .inspector { border-left: 1px solid var(--border); }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filter-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover { border-color: var(--border-strong); color: var(--fg); }
+    .chip.active {
+      background: rgba(92, 138, 255, 0.12);
+      border-color: rgba(92, 138, 255, 0.35);
+      color: var(--accent-2);
+    }
+
+    .sort select {
+      height: 28px;
+      padding: 0 24px 0 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--fg);
+      font-size: 11px;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b8f99' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+
+    .view-toggle {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .view-toggle button {
+      height: 28px;
+      border-radius: 0;
+      border: none;
+      border-right: 1px solid var(--border);
+    }
+
+    .view-toggle button:last-child { border-right: none; }
+    .view-toggle button.active { background: var(--surface-3); color: var(--fg); }
+
+    /* Table */
+    .table-wrap {
+      flex: 1;
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
+    tbody tr.selected td { background: rgba(92, 138, 255, 0.08); }
+    tbody tr.selected { border-left: 2px solid var(--accent-2); }
+
+    tbody td {
+      padding: 12px 14px;
+      vertical-align: middle;
+      border-left: 2px solid transparent;
+      transition: background 0.1s;
+    }
+
+    .col-select { width: 36px; }
+    .col-branch { width: 24%; }
+    .col-path { width: 28%; }
+    .col-status { width: 12%; }
+    .col-commit { width: 18%; }
+    .col-actions { width: 90px; text-align: right; }
+
+    .checkbox {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .checkbox svg { width: 11px; height: 11px; color: var(--fg); opacity: 0; }
+    .checkbox.checked { background: var(--accent-2); border-color: var(--accent-2); }
+    .checkbox.checked svg { opacity: 1; }
+
+    .branch-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .branch-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: rgba(92, 138, 255, 0.12);
+      color: var(--accent-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .branch-icon svg { width: 12px; height: 12px; }
+
+    .branch-name {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 12px;
+    }
+
+    .branch-tag {
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface-3);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .path-cell {
+      font-family: var(--font-mono);
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .path-cell .copy-btn {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      opacity: 0;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    tbody tr:hover .path-cell .copy-btn { opacity: 1; }
+    .path-cell .copy-btn:hover { color: var(--fg); background: var(--surface-2); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .status-pill::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-clean { color: var(--accent); background: rgba(59, 178, 115, 0.10); border-color: rgba(59, 178, 115, 0.20); }
+    .status-dirty { color: var(--warn); background: rgba(229, 164, 67, 0.10); border-color: rgba(229, 164, 67, 0.20); }
+    .status-ahead { color: var(--accent-2); background: rgba(92, 138, 255, 0.10); border-color: rgba(92, 138, 255, 0.20); }
+    .status-behind { color: var(--danger); background: rgba(228, 87, 101, 0.10); border-color: rgba(228, 87, 101, 0.20); }
+
+    .commit-cell {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .commit-hash { color: var(--fg); font-weight: 500; }
+
+    .actions-cell {
+      display: flex;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .actions-cell button {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .actions-cell button:hover { color: var(--fg); background: var(--surface-2); }
+
+    .empty-state {
+      display: none;
+      padding: 56px 24px;
+      text-align: center;
+      color: var(--muted);
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-state.visible { display: flex; }
+
+    /* Inspector */
+    .inspector-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .inspector-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 2px;
+      letter-spacing: -0.01em;
+    }
+
+    .inspector-header p {
+      color: var(--muted);
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+
+    .inspector-body {
+      flex: 1;
+      overflow: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .inspector-empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      text-align: center;
+      gap: 10px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .panel-body { padding: 14px; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .meta-item dt {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .meta-item dd {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--fg);
+    }
+
+    .divergence {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .divergence-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      overflow: hidden;
+      display: flex;
+    }
+
+    .divergence-bar .behind { background: var(--danger); }
+    .divergence-bar .ahead { background: var(--accent); }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .file-status {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--surface-3);
+      color: var(--muted);
+    }
+
+    .file-status.modified { color: var(--warn); background: rgba(229, 164, 67, 0.12); }
+    .file-status.added { color: var(--accent); background: rgba(59, 178, 115, 0.12); }
+    .file-status.deleted { color: var(--danger); background: rgba(228, 87, 101, 0.12); }
+
+    .commit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .commit-item {
+      display: flex;
+      gap: 10px;
+    }
+
+    .commit-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    .commit-meta { flex: 1; min-width: 0; }
+    .commit-msg {
+      font-size: 12px;
+      color: var(--fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .commit-time {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .inspector-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .inspector-actions button { width: 100%; }
+
+    /* Graph view */
+    .graph-view { display: none; padding: 24px; }
+    .graph-view.active { display: block; }
+
+    .graph-svg {
+      width: 100%;
+      height: calc(100vh - 210px);
+      min-height: 400px;
+    }
+
+    .graph-node {
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .graph-node:hover { opacity: 0.85; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 20px;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .modal p {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 18px;
+    }
+
+    .field { margin-bottom: 14px; }
+
+    .field label {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 5px;
+    }
+
+    .field input {
+      width: 100%;
+      height: 36px;
+      padding: 0 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--fg);
+      font-size: 12px;
+      font-family: var(--font-mono);
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 178, 115, 0.12);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 300;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      color: var(--fg);
+      font-size: 12px;
+      transform: translateX(120%);
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+      pointer-events: auto;
+      max-width: 320px;
+    }
+
+    .toast.show { transform: translateX(0); opacity: 1; }
+    .toast-icon { width: 16px; height: 16px; flex-shrink: 0; }
+    .toast-icon.spin { animation: spin 1s linear infinite; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Shortcuts hint */
+    .shortcuts-hint {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      z-index: 50;
+    }
+
+    .shortcuts-hint kbd {
+      font-family: var(--font-mono);
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--fg);
+    }
+
+    @media (max-width: 1020px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .inspector {
+        position: fixed;
+        inset: 56px 0 0 0;
+        z-index: 90;
+        transform: translateX(100%);
+        transition: transform 0.2s ease;
+      }
+      .inspector.open { transform: translateX(0); }
+      .inspector-backdrop {
+        position: fixed;
+        inset: 56px 0 0 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 80;
+        display: none;
+      }
+      .inspector-backdrop.open { display: block; }
+      .search input { width: 160px; }
+    }
+
+    @media (max-width: 720px) {
+      .app-header { flex-wrap: wrap; height: auto; padding: 10px 14px; gap: 10px; }
+      .header-actions { width: 100%; }
+      .search { flex: 1; }
+      .search input { width: 100%; }
+      .toolbar { flex-wrap: wrap; }
+      .toolbar-left { flex-wrap: wrap; }
+      .col-actions, .col-commit { display: none; }
+      .shortcuts-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3v12" />
+          <path d="M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+          <path d="M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+          <path d="M15 6a3 3 0 0 0-3 3v3" />
+          <path d="M18 15a3 3 0 0 0-3-3h-3" />
+        </svg>
+      </div>
+      <span>Worktree</span>
+      <span class="repo-name">acme/web-platform</span>
+    </div>
+    <div class="header-actions">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input type="text" id="search" placeholder="Filter branches or paths…" />
+      </div>
+      <button class="btn-ghost" id="sync-all" title="Sync all worktrees">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+          <path d="M16 16h5v5" />
+        </svg>
+        Sync all
+      </button>
+      <button class="btn-primary" id="add-worktree">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Add
+      </button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <main class="main-panel">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="filter-chips" id="filter-chips">
+            <button class="chip active" data-filter="all">All <span id="count-all">5</span></button>
+            <button class="chip" data-filter="clean">Clean <span id="count-clean">2</span></button>
+            <button class="chip" data-filter="dirty">Dirty <span id="count-dirty">2</span></button>
+            <button class="chip" data-filter="ahead">Ahead <span id="count-ahead">1</span></button>
+          </div>
+          <div class="sort">
+            <select id="sort">
+              <option value="activity">Last activity</option>
+              <option value="branch">Branch name</option>
+              <option value="status">Status</option>
+            </select>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="view-toggle">
+            <button class="active" data-view="list" title="List view">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            </button>
+            <button data-view="graph" title="Topology graph">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v3a2 2 0 0 1-2 2H7"/><path d="M12 8v3a2 2 0 0 0 2 2h3"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="list-view">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-select"><div class="checkbox" id="select-all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div></th>
+              <th class="col-branch">Branch</th>
+              <th class="col-path">Path</th>
+              <th class="col-status">Status</th>
+              <th class="col-commit">Last commit</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="worktree-body"></tbody>
+        </table>
+        <div class="empty-state" id="empty-state">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.5;">
+            <path d="M6 3v12" />
+            <path d="M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+            <path d="M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+          </svg>
+          <div>No worktrees match your filters.</div>
+        </div>
+      </div>
+
+      <div class="graph-view" id="graph-view">
+        <svg class="graph-svg" id="graph-svg"></svg>
+      </div>
+    </main>
+
+    <aside class="inspector" id="inspector">
+      <div class="inspector-empty" id="inspector-empty">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.4;">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <div>Select a worktree to inspect</div>
+      </div>
+
+      <div class="inspector-content" id="inspector-content" style="display: none;">
+        <div class="inspector-header">
+          <h2 id="insp-branch">feature/…</h2>
+          <p id="insp-path">/path/to/worktree</p>
+        </div>
+        <div class="inspector-body">
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">Status</span><span class="status-pill status-clean" id="insp-status">Clean</span></div>
+            <div class="panel-body">
+              <div class="meta-grid">
+                <div class="meta-item"><dt>Commit</dt><dd id="insp-commit">a4f7d2e</dd></div>
+                <div class="meta-item"><dt>Last activity</dt><dd id="insp-time">2 min ago</dd></div>
+                <div class="meta-item"><dt>Branch divergence</dt><dd>
+                  <div class="divergence">
+                    <span style="color: var(--danger); font-size: 11px;" id="insp-behind">0 behind</span>
+                    <div class="divergence-bar"><div class="behind" id="bar-behind" style="width: 0%"></div><div class="ahead" id="bar-ahead" style="width: 0%"></div></div>
+                    <span style="color: var(--accent); font-size: 11px;" id="insp-ahead">0 ahead</span>
+                  </div>
+                </dd></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">Changed files</span><span id="insp-file-count" style="font-size: 11px; color: var(--muted);">0 files</span></div>
+            <div class="panel-body">
+              <div class="file-list" id="insp-files"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">Recent commits</span></div>
+            <div class="panel-body">
+              <div class="commit-list" id="insp-commits"></div>
+            </div>
+          </div>
+
+          <div class="inspector-actions" id="insp-actions">
+            <button class="btn-ghost" data-action="fetch"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Fetch</button>
+            <button class="btn-ghost" data-action="pull"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><path d="M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M15 6a3 3 0 0 0-3 3v3"/><path d="M18 15a3 3 0 0 0-3-3h-3"/></svg>Pull</button>
+            <button class="btn-ghost" data-action="switch"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>Switch</button>
+            <button class="btn-ghost" data-action="open"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 21 9-9"/><path d="m15 21 3-3 3 3"/><path d="M6 18h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z"/></svg>Open</button>
+            <button class="btn-ghost" data-action="terminal"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>Terminal</button>
+            <button class="btn-danger" data-action="delete"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>Remove</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="inspector-backdrop" id="inspector-backdrop"></div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title">Add worktree</h2>
+      <p>Create a new worktree from an existing branch or a new branch.</p>
+      <div class="field">
+        <label for="branch-input">Branch name</label>
+        <input type="text" id="branch-input" placeholder="feature/new-flow" />
+      </div>
+      <div class="field">
+        <label for="path-input">Path</label>
+        <input type="text" id="path-input" placeholder="../web-platform-new-flow" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="modal-cancel">Cancel</button>
+        <button class="btn-primary" id="modal-confirm">Create worktree</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <div class="shortcuts-hint">
+    <kbd>/</kbd> search · <kbd>↑</kbd><kbd>↓</kbd> navigate · <kbd>Enter</kbd> inspect · <kbd>Esc</kbd> close
+  </div>
+
+  <script>
+    const worktrees = [
+      {
+        id: 'wt-1',
+        branch: 'main',
+        path: '/Users/nash/acme/web-platform',
+        status: 'clean',
+        statusLabel: 'Clean',
+        commit: 'a4f7d2e',
+        message: 'Merge pull request #482',
+        main: true,
+        time: '2 min ago',
+        timestamp: Date.now() - 120000,
+        ahead: 0,
+        behind: 0,
+        files: []
+      },
+      {
+        id: 'wt-2',
+        branch: 'feature/auth-refresh',
+        path: '/Users/nash/acme/web-platform-auth',
+        status: 'dirty',
+        statusLabel: '2 files modified',
+        commit: 'c9e1b4a',
+        message: 'Add OAuth retry logic',
+        time: '35 min ago',
+        timestamp: Date.now() - 2100000,
+        ahead: 2,
+        behind: 1,
+        files: [
+          { name: 'src/auth/refresh.ts', status: 'modified' },
+          { name: 'src/auth/token-store.ts', status: 'modified' }
+        ]
+      },
+      {
+        id: 'wt-3',
+        branch: 'feature/perf-audit',
+        path: '/Users/nash/acme/web-platform-perf',
+        status: 'ahead',
+        statusLabel: '3 ahead / 1 behind',
+        commit: '8d3c221',
+        message: 'Lazy-load chart module',
+        time: '2 hr ago',
+        timestamp: Date.now() - 7200000,
+        ahead: 3,
+        behind: 1,
+        files: []
+      },
+      {
+        id: 'wt-4',
+        branch: 'hotfix/cors-regression',
+        path: '/Users/nash/acme/web-platform-cors',
+        status: 'clean',
+        statusLabel: 'Clean',
+        commit: 'f11a998',
+        message: 'Fix preflight caching',
+        time: '5 hr ago',
+        timestamp: Date.now() - 18000000,
+        ahead: 0,
+        behind: 0,
+        files: []
+      },
+      {
+        id: 'wt-5',
+        branch: 'experiment/ai-summary',
+        path: '/Users/nash/acme/web-platform-ai',
+        status: 'dirty',
+        statusLabel: 'Untracked files',
+        commit: 'b2e5540',
+        message: 'Spike summarization worker',
+        time: '1 day ago',
+        timestamp: Date.now() - 86400000,
+        ahead: 1,
+        behind: 0,
+        files: [
+          { name: 'ai/summary.worker.ts', status: 'added' },
+          { name: 'ai/prompts/summary.md', status: 'added' }
+        ]
+      }
+    ];
+
+    const recentCommits = [
+      { hash: 'c9e1b4a', msg: 'Add OAuth retry logic', time: '35 min ago' },
+      { hash: 'a8e12c3', msg: 'Increase refresh timeout', time: '2 hr ago' },
+      { hash: '7f3d891', msg: 'Initial auth refactor', time: '5 hr ago' }
+    ];
+
+    let selectedId = null;
+    let filterStatus = 'all';
+    let sortBy = 'activity';
+    let searchTerm = '';
+    let viewMode = 'list';
+    let checkedIds = new Set();
+
+    const body = document.getElementById('worktree-body');
+    const searchInput = document.getElementById('search');
+    const emptyState = document.getElementById('empty-state');
+    const filterChips = document.getElementById('filter-chips');
+    const sortSelect = document.getElementById('sort');
+    const viewButtons = document.querySelectorAll('.view-toggle button');
+    const listView = document.getElementById('list-view');
+    const graphView = document.getElementById('graph-view');
+    const inspector = document.getElementById('inspector');
+    const inspectorBackdrop = document.getElementById('inspector-backdrop');
+    const inspectorEmpty = document.getElementById('inspector-empty');
+    const inspectorContent = document.getElementById('inspector-content');
+    const selectAllBox = document.getElementById('select-all');
+    const modal = document.getElementById('modal');
+    const addBtn = document.getElementById('add-worktree');
+    const syncAllBtn = document.getElementById('sync-all');
+    const cancelBtn = document.getElementById('modal-cancel');
+    const confirmBtn = document.getElementById('modal-confirm');
+    const branchInput = document.getElementById('branch-input');
+    const pathInput = document.getElementById('path-input');
+    const toastStack = document.getElementById('toast-stack');
+
+    function statusClass(status) {
+      if (status === 'clean') return 'status-clean';
+      if (status === 'dirty') return 'status-dirty';
+      if (status === 'ahead') return 'status-ahead';
+      return 'status-behind';
+    }
+
+    function getFiltered() {
+      let rows = worktrees.filter(w => {
+        const matchesStatus = filterStatus === 'all' || w.status === filterStatus;
+        const term = searchTerm.toLowerCase();
+        const matchesSearch = !term ||
+          w.branch.toLowerCase().includes(term) ||
+          w.path.toLowerCase().includes(term) ||
+          w.statusLabel.toLowerCase().includes(term);
+        return matchesStatus && matchesSearch;
+      });
+
+      rows.sort((a, b) => {
+        if (sortBy === 'activity') return b.timestamp - a.timestamp;
+        if (sortBy === 'branch') return a.branch.localeCompare(b.branch);
+        if (sortBy === 'status') return a.status.localeCompare(b.status);
+        return 0;
+      });
+
+      return rows;
+    }
+
+    function render() {
+      const rows = getFiltered();
+      body.innerHTML = '';
+
+      rows.forEach(wt => {
+        const tr = document.createElement('tr');
+        tr.classList.toggle('selected', wt.id === selectedId);
+        tr.dataset.id = wt.id;
+        const isChecked = checkedIds.has(wt.id);
+        tr.innerHTML = `
+          <td><div class="checkbox ${isChecked ? 'checked' : ''}" data-id="${wt.id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div></td>
+          <td>
+            <div class="branch-cell">
+              <div class="branch-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 3v12" />
+                  <path d="M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+                  <path d="M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+                  <path d="M15 6a3 3 0 0 0-3 3v3" />
+                  <path d="M18 15a3 3 0 0 0-3-3h-3" />
+                </svg>
+              </div>
+              <span class="branch-name">${wt.branch}</span>
+              ${wt.main ? '<span class="branch-tag">main</span>' : ''}
+            </div>
+          </td>
+          <td>
+            <div class="path-cell">
+              <span>${wt.path}</span>
+              <button class="btn-ghost copy-path" data-path="${wt.path}" aria-label="Copy path">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+              </button>
+            </div>
+          </td>
+          <td><span class="status-pill ${statusClass(wt.status)}">${wt.statusLabel}</span></td>
+          <td class="commit-cell"><span class="commit-hash">${wt.commit}</span> · ${wt.message}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="btn-ghost open-folder" data-path="${wt.path}" aria-label="Open folder">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m3 21 9-9" />
+                  <path d="m15 21 3-3 3 3" />
+                  <path d="M6 18h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z" />
+                </svg>
+              </button>
+              <button class="btn-ghost delete-worktree" data-id="${wt.id}" aria-label="Remove worktree">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6h18" />
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                </svg>
+              </button>
+            </div>
+          </td>
+        `;
+        body.appendChild(tr);
+      });
+
+      emptyState.classList.toggle('visible', rows.length === 0);
+      updateCounts();
+      updateSelectAll();
+      renderGraph();
+    }
+
+    function updateCounts() {
+      document.getElementById('count-all').textContent = worktrees.length;
+      document.getElementById('count-clean').textContent = worktrees.filter(w => w.status === 'clean').length;
+      document.getElementById('count-dirty').textContent = worktrees.filter(w => w.status === 'dirty').length;
+      document.getElementById('count-ahead').textContent = worktrees.filter(w => w.status === 'ahead').length;
+    }
+
+    function updateSelectAll() {
+      const visible = getFiltered().map(w => w.id);
+      const allChecked = visible.length > 0 && visible.every(id => checkedIds.has(id));
+      selectAllBox.classList.toggle('checked', allChecked);
+    }
+
+    function selectWorktree(id) {
+      selectedId = id;
+      const wt = worktrees.find(w => w.id === id);
+      render();
+      if (wt) renderInspector(wt);
+      if (window.innerWidth <= 1020) inspector.classList.add('open');
+    }
+
+    function renderInspector(wt) {
+      inspectorEmpty.style.display = 'none';
+      inspectorContent.style.display = 'flex';
+
+      document.getElementById('insp-branch').textContent = wt.branch;
+      document.getElementById('insp-path').textContent = wt.path;
+      const statusEl = document.getElementById('insp-status');
+      statusEl.textContent = wt.statusLabel;
+      statusEl.className = 'status-pill ' + statusClass(wt.status);
+      document.getElementById('insp-commit').textContent = wt.commit;
+      document.getElementById('insp-time').textContent = wt.time;
+      document.getElementById('insp-ahead').textContent = wt.ahead + ' ahead';
+      document.getElementById('insp-behind').textContent = wt.behind + ' behind';
+
+      const total = wt.ahead + wt.behind;
+      document.getElementById('bar-ahead').style.width = total ? (wt.ahead / total * 100) + '%' : '0%';
+      document.getElementById('bar-behind').style.width = total ? (wt.behind / total * 100) + '%' : '0%';
+
+      const fileList = document.getElementById('insp-files');
+      fileList.innerHTML = '';
+      document.getElementById('insp-file-count').textContent = (wt.files?.length || 0) + ' files';
+      if (wt.files && wt.files.length) {
+        wt.files.forEach(f => {
+          const item = document.createElement('div');
+          item.className = 'file-item';
+          item.innerHTML = `<span>${f.name}</span><span class="file-status ${f.status}">${f.status}</span>`;
+          fileList.appendChild(item);
+        });
+      } else {
+        fileList.innerHTML = '<div style="color: var(--muted); font-size: 12px;">Working tree clean</div>';
+      }
+
+      const commitList = document.getElementById('insp-commits');
+      commitList.innerHTML = '';
+      const commits = recentCommits.slice(0, 3).map((c, i) => ({ ...c, hash: i === 0 ? wt.commit : c.hash }));
+      commits.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'commit-item';
+        item.innerHTML = `<div class="commit-dot"></div><div class="commit-meta"><div class="commit-msg">${c.msg}</div><div class="commit-time">${c.hash} · ${c.time}</div></div>`;
+        commitList.appendChild(item);
+      });
+
+      document.getElementById('insp-actions').querySelectorAll('button').forEach(btn => {
+        btn.dataset.id = wt.id;
+      });
+    }
+
+    function renderGraph() {
+      const svg = document.getElementById('graph-svg');
+      svg.innerHTML = '';
+      const width = svg.clientWidth || 800;
+      const height = svg.clientHeight || 400;
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(width, height) * 0.32;
+      const items = worktrees.slice();
+
+      const mainIndex = items.findIndex(w => w.main);
+      if (mainIndex > -1) {
+        const [main] = items.splice(mainIndex, 1);
+        items.unshift(main);
+      }
+
+      const ns = 'http://www.w3.org/2000/svg';
+
+      // Connections
+      for (let i = 1; i < items.length; i++) {
+        const angle = ((i - 1) / Math.max(1, items.length - 1)) * Math.PI * 2 - Math.PI / 2;
+        const x2 = cx + Math.cos(angle) * radius;
+        const y2 = cy + Math.sin(angle) * radius;
+        const line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', cx);
+        line.setAttribute('y1', cy);
+        line.setAttribute('x2', x2);
+        line.setAttribute('y2', y2);
+        line.setAttribute('stroke', 'rgba(255,255,255,0.12)');
+        line.setAttribute('stroke-width', '1.5');
+        svg.appendChild(line);
+      }
+
+      // Nodes
+      items.forEach((wt, i) => {
+        const isMain = wt.main;
+        const angle = isMain ? 0 : ((i - 1) / Math.max(1, items.length - 1)) * Math.PI * 2 - Math.PI / 2;
+        const x = isMain ? cx : cx + Math.cos(angle) * radius;
+        const y = isMain ? cy : cy + Math.sin(angle) * radius;
+        const color = wt.status === 'clean' ? 'var(--accent)' : wt.status === 'dirty' ? 'var(--warn)' : 'var(--accent-2)';
+
+        const g = document.createElementNS(ns, 'g');
+        g.classList.add('graph-node');
+        g.style.cursor = 'pointer';
+        g.addEventListener('click', () => selectWorktree(wt.id));
+
+        const circle = document.createElementNS(ns, 'circle');
+        circle.setAttribute('cx', x);
+        circle.setAttribute('cy', y);
+        circle.setAttribute('r', isMain ? 28 : 22);
+        circle.setAttribute('fill', 'var(--surface-2)');
+        circle.setAttribute('stroke', color);
+        circle.setAttribute('stroke-width', isMain ? 3 : 2);
+        g.appendChild(circle);
+
+        const text = document.createElementNS(ns, 'text');
+        text.setAttribute('x', x);
+        text.setAttribute('y', y + 4);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('fill', 'var(--fg)');
+        text.setAttribute('font-size', isMain ? '12' : '10');
+        text.setAttribute('font-family', 'var(--font-mono)');
+        text.textContent = isMain ? 'main' : wt.branch.split('/').pop();
+        g.appendChild(text);
+
+        const label = document.createElementNS(ns, 'text');
+        label.setAttribute('x', x);
+        label.setAttribute('y', y + (isMain ? 46 : 40));
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('fill', 'var(--muted)');
+        label.setAttribute('font-size', '10');
+        label.textContent = wt.statusLabel;
+        g.appendChild(label);
+
+        svg.appendChild(g);
+      });
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      const color = type === 'danger' ? 'var(--danger)' : type === 'warn' ? 'var(--warn)' : 'var(--accent)';
+      toast.innerHTML = `
+        <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+        <span>${msg}</span>
+      `;
+      toastStack.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('show'));
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 250);
+      }, 2600);
+    }
+
+    function showWorkingToast(msg) {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `
+        <svg class="toast-icon spin" viewBox="0 0 24 24" fill="none" stroke="var(--accent-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+        </svg>
+        <span>${msg}</span>
+      `;
+      toastStack.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('show'));
+      return toast;
+    }
+
+    function removeToast(toast) {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 250);
+    }
+
+    function deleteWorktree(id) {
+      const idx = worktrees.findIndex(w => w.id === id);
+      if (idx > -1) {
+        const name = worktrees[idx].branch;
+        worktrees.splice(idx, 1);
+        if (selectedId === id) {
+          selectedId = null;
+          inspectorEmpty.style.display = 'flex';
+          inspectorContent.style.display = 'none';
+        }
+        checkedIds.delete(id);
+        render();
+        showToast(`Removed ${name}`);
+      }
+    }
+
+    function runOperation(name, wtId, duration = 900) {
+      const wt = worktrees.find(w => w.id === wtId);
+      const toast = showWorkingToast(`${name} ${wt.branch}…`);
+      return new Promise(resolve => {
+        setTimeout(() => {
+          removeToast(toast);
+          resolve(wt);
+        }, duration);
+      });
+    }
+
+    // Event listeners
+    searchInput.addEventListener('input', e => {
+      searchTerm = e.target.value;
+      render();
+    });
+
+    filterChips.addEventListener('click', e => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      filterChips.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      filterStatus = chip.dataset.filter;
+      render();
+    });
+
+    sortSelect.addEventListener('change', e => {
+      sortBy = e.target.value;
+      render();
+    });
+
+    viewButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        viewButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        viewMode = btn.dataset.view;
+        listView.style.display = viewMode === 'list' ? 'block' : 'none';
+        graphView.classList.toggle('active', viewMode === 'graph');
+        if (viewMode === 'graph') renderGraph();
+      });
+    });
+
+    body.addEventListener('click', e => {
+      const row = e.target.closest('tr');
+      const checkbox = e.target.closest('.checkbox');
+      const copyBtn = e.target.closest('.copy-path');
+      const openBtn = e.target.closest('.open-folder');
+      const delBtn = e.target.closest('.delete-worktree');
+
+      if (checkbox) {
+        const id = checkbox.dataset.id;
+        checkbox.classList.toggle('checked');
+        if (checkbox.classList.contains('checked')) checkedIds.add(id);
+        else checkedIds.delete(id);
+        updateSelectAll();
+        e.stopPropagation();
+        return;
+      }
+
+      if (copyBtn) {
+        navigator.clipboard.writeText(copyBtn.dataset.path).then(() => showToast('Path copied'));
+        e.stopPropagation();
+        return;
+      }
+
+      if (openBtn) {
+        showToast(`Opened ${openBtn.dataset.path}`);
+        e.stopPropagation();
+        return;
+      }
+
+      if (delBtn) {
+        const id = delBtn.dataset.id;
+        deleteWorktree(id);
+        e.stopPropagation();
+        return;
+      }
+
+      if (row) {
+        selectWorktree(row.dataset.id);
+      }
+    });
+
+    selectAllBox.addEventListener('click', () => {
+      const visible = getFiltered().map(w => w.id);
+      const allChecked = visible.every(id => checkedIds.has(id));
+      if (allChecked) {
+        visible.forEach(id => checkedIds.delete(id));
+      } else {
+        visible.forEach(id => checkedIds.add(id));
+      }
+      render();
+    });
+
+    inspectorBackdrop.addEventListener('click', () => {
+      inspector.classList.remove('open');
+      inspectorBackdrop.classList.remove('open');
+    });
+
+    document.getElementById('insp-actions').addEventListener('click', async e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const wt = worktrees.find(w => w.id === id);
+      if (!wt) return;
+
+      if (action === 'delete') {
+        deleteWorktree(id);
+        return;
+      }
+
+      if (action === 'open') {
+        showToast(`Opened ${wt.path}`);
+        return;
+      }
+
+      if (action === 'terminal') {
+        showToast(`Terminal opened at ${wt.path}`);
+        return;
+      }
+
+      if (action === 'fetch') {
+        await runOperation('Fetching', id);
+        showToast(`Fetched ${wt.branch}`);
+        return;
+      }
+
+      if (action === 'pull') {
+        await runOperation('Pulling', id);
+        wt.behind = Math.max(0, wt.behind - 1);
+        renderInspector(wt);
+        showToast(`Pulled ${wt.branch}`);
+        return;
+      }
+
+      if (action === 'switch') {
+        await runOperation('Switching to', id, 500);
+        showToast(`Switched to ${wt.branch}`);
+      }
+    });
+
+    addBtn.addEventListener('click', () => {
+      modal.classList.add('open');
+      branchInput.value = '';
+      pathInput.value = '';
+      branchInput.focus();
+    });
+
+    syncAllBtn.addEventListener('click', async () => {
+      const toast = showWorkingToast('Syncing all worktrees…');
+      await new Promise(r => setTimeout(r, 1400));
+      removeToast(toast);
+      worktrees.forEach(w => { w.behind = Math.max(0, w.behind - 1); });
+      if (selectedId) renderInspector(worktrees.find(w => w.id === selectedId));
+      render();
+      showToast('All worktrees synced');
+    });
+
+    function closeModal() {
+      modal.classList.remove('open');
+    }
+
+    cancelBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+    confirmBtn.addEventListener('click', () => {
+      const branch = branchInput.value.trim();
+      const path = pathInput.value.trim();
+      if (!branch || !path) {
+        showToast('Branch and path are required', 'warn');
+        return;
+      }
+      worktrees.unshift({
+        id: 'wt-' + Date.now(),
+        branch,
+        path,
+        status: 'clean',
+        statusLabel: 'Clean',
+        commit: '0000000',
+        message: 'New worktree',
+        time: 'just now',
+        timestamp: Date.now(),
+        ahead: 0,
+        behind: 0,
+        files: []
+      });
+      render();
+      closeModal();
+      showToast('Worktree created');
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (modal.classList.contains('open')) closeModal();
+        else if (inspector.classList.contains('open')) {
+          inspector.classList.remove('open');
+          inspectorBackdrop.classList.remove('open');
+        }
+        return;
+      }
+
+      const activeEl = document.activeElement;
+      const typing = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+
+      if (e.key === '/' && !typing) {
+        e.preventDefault();
+        searchInput.focus();
+      }
+
+      if (!typing && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
+        e.preventDefault();
+        const rows = getFiltered();
+        if (!rows.length) return;
+        const currentIdx = rows.findIndex(w => w.id === selectedId);
+        let nextIdx = e.key === 'ArrowDown'
+          ? (currentIdx + 1) % rows.length
+          : (currentIdx - 1 + rows.length) % rows.length;
+        if (currentIdx === -1) nextIdx = 0;
+        selectWorktree(rows[nextIdx].id);
+        const tr = body.querySelector(`tr[data-id="${rows[nextIdx].id}"]`);
+        if (tr) tr.scrollIntoView({ block: 'nearest' });
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (viewMode === 'graph') renderGraph();
+    });
+
+    // Initialize
+    render();
+  </script>
+</body>
+</html>

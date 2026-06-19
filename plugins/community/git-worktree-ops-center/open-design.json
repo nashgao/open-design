@@ -1,0 +1,120 @@
+{
+  "$schema": "https://open-design.ai/schemas/plugin.v1.json",
+  "specVersion": "1.0.0",
+  "name": "git-worktree-ops-center",
+  "title": "Git Worktree Operations Center",
+  "title_i18n": {
+    "en": "Git Worktree Operations Center",
+    "zh-CN": "Git Worktree 操作中心"
+  },
+  "version": "0.1.0",
+  "description": "Generate an interactive, dark-themed git worktree operations dashboard. Includes a filterable worktree table, branch topology graph, detail inspector with divergence and changed files, and simulated git actions (fetch, pull, switch, open, terminal, remove).",
+  "description_i18n": {
+    "en": "Generate an interactive, dark-themed git worktree operations dashboard. Includes a filterable worktree table, branch topology graph, detail inspector with divergence and changed files, and simulated git actions (fetch, pull, switch, open, terminal, remove).",
+    "zh-CN": "生成一个深色交互式 Git Worktree 操作仪表盘。包含可筛选的工作树表格、分支拓扑图、带分歧与改动文件详情的检查器，以及模拟的 Git 操作（fetch、pull、switch、open、terminal、remove）。"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "nashgao",
+    "url": "https://github.com/nashgao"
+  },
+  "homepage": "https://github.com/nashgao/git-worktree-ops-center",
+  "repo": "nashgao/git-worktree-ops-center",
+  "tags": [
+    "git",
+    "worktree",
+    "developer-tools",
+    "dashboard",
+    "operations",
+    "prototype",
+    "web",
+    "dark-mode"
+  ],
+  "compat": {
+    "agentSkills": [
+      {
+        "path": "./SKILL.md"
+      }
+    ]
+  },
+  "od": {
+    "kind": "scenario",
+    "taskKind": "new-generation",
+    "mode": "prototype",
+    "scenario": "operations",
+    "platform": "responsive-web",
+    "surface": "web",
+    "preview": {
+      "type": "html",
+      "entry": "./examples/git-worktree-dashboard.html"
+    },
+    "context": {
+      "skills": [
+        {
+          "path": "./SKILL.md"
+        }
+      ],
+      "craft": [
+        "typography",
+        "color",
+        "anti-ai-slop"
+      ],
+      "assets": [
+        "./examples/git-worktree-dashboard.html"
+      ]
+    },
+    "pipeline": {
+      "stages": [
+        {
+          "id": "plan",
+          "atoms": [
+            "todo-write"
+          ]
+        },
+        {
+          "id": "generate",
+          "atoms": [
+            "file-write",
+            "live-artifact"
+          ]
+        },
+        {
+          "id": "critique",
+          "atoms": [
+            "critique-theater"
+          ],
+          "repeat": true,
+          "until": "critique.score >= 4 || iterations >= 3"
+        }
+      ]
+    },
+    "capabilities": [
+      "prompt:inject",
+      "fs:write"
+    ],
+    "useCase": {
+      "query": {
+        "en": "Generate an interactive git worktree operations dashboard for a repository. Include a worktree table with status filtering, a branch topology graph, a detail inspector, and simulated git actions.",
+        "zh-CN": "为仓库生成一个交互式 Git Worktree 操作仪表盘。包含带状态筛选的工作树表格、分支拓扑图、详情检查器，以及模拟的 Git 操作。"
+      },
+      "exampleOutputs": [
+        {
+          "path": "./examples/git-worktree-dashboard.html",
+          "title": "Git Worktree Operations Center"
+        }
+      ]
+    },
+    "inputs": [
+      {
+        "name": "repoName",
+        "type": "string",
+        "required": false,
+        "label": "Repository name",
+        "placeholder": "acme/web-platform"
+      }
+    ]
+  },
+  "plugin": {
+    "repo": "https://github.com/nashgao/git-worktree-ops-center"
+  }
+}
