@@ -1,0 +1,22 @@
+{
+  "$schema": "https://open-design.ai/schemas/plugin.v1.json",
+  "specVersion": "1.0.0",
+  "name": "workflow-operations-console-design-mr65x7tm",
+  "title": "Workflow Operations Console Design",
+  "version": "0.1.0",
+  "description": "The dashboard is an operator console for project-level workflow orchestration. It keeps milestones as the planning source of truth and layers live workflow execution, approvals, evidence, runtime health, and launch contr",
+  "od": {
+    "kind": "skill",
+    "taskKind": "new-generation",
+    "context": {
+      "skills": [
+        {
+          "path": "./SKILL.md"
+        }
+      ]
+    },
+    "capabilities": [
+      "prompt:inject"
+    ]
+  }
+}
